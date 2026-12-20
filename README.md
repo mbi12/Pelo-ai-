@@ -28,7 +28,15 @@ phone (P40)                      internet
 
 - **Hands**: `PeloAccessibilityService` reads the screen and can tap, click by text, go back/home/open apps.
 - **Money guard**: `MoneyGuard.kt` — banking/wallet packages + payment words/amounts (P…) → Pelo stops and asks.
-- **Brain**: set ONE free key (e.g. `GROQ_API_KEY` or `GEMINI_API_KEY`) in Vercel → Settings → Environment Variables.
+- **Brains (top 5, no card needed)**: the brain tries them in order until one answers —
+  1. **Gemini** (`GEMINI_API_KEY`) — generous free daily quota
+  2. **Groq** (`GROQ_API_KEY`) — gpt-oss-120b, fastest; also powers voice transcription
+  3. **NVIDIA NIM** (`NVIDIA_API_KEY`) — big open models, trial key
+  4. **OpenRouter** (`OPENROUTER_API_KEY`) — `:free` models
+  5. **Mistral** (`MISTRAL_API_KEY`) — free mode
+  - plus optional **Ollama/llama.cpp** (`OLLAMA_URL`) for a local model.
+  Set whatever keys you have in Vercel → Settings → Environment Variables; missing ones are skipped.
+- **Creator**: Pelo says it was created by **Mbiganyi Sebele** when asked (`PELO_CREATOR_NAME` to change).
 - **Local model (optional)**: run `kaggle/one-cell.py` on Kaggle, expose the server with a tunnel, set `OLLAMA_URL` in Vercel.
 
 ## Deploy the brain

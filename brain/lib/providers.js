@@ -1,39 +1,52 @@
-// Pelo brain — provider chain with automatic fallback.
+// Pelo brain — the 5 chosen brains, tried in order with automatic fallback.
 // Every provider is OpenAI-compatible chat/completions, so one code path.
 // Keys are optional: unconfigured providers are simply skipped.
+//
+//   1. Gemini (Google)      — generous free daily quota, strong general brain
+//   2. Groq (gpt-oss-120b)  — extremely fast, 1k requests/day free (also Whisper voice)
+//   3. NVIDIA NIM           — big open models on a free trial key
+//   4. OpenRouter (:free)   — many free models, rotates
+//   5. Mistral (free mode)  — European models, free experiment tier
+//   +  Ollama / llama.cpp   — optional local model (e.g. Kaggle GPU)
 
 const PROVIDERS = [
   {
     name: "gemini",
     env: "GEMINI_API_KEY",
     url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
-    model: () => process.env.GEMINI_MODEL || "gemini-flash-latest",
+    model: (env) => env.GEMINI_MODEL || "gemini-flash-latest",
   },
   {
     name: "groq",
     env: "GROQ_API_KEY",
     url: "https://api.groq.com/openai/v1/chat/completions",
-    model: () => process.env.GROQ_MODEL || "openai/gpt-oss-120b",
+    model: (env) => env.GROQ_MODEL || "openai/gpt-oss-120b",
   },
   {
-    name: "cerebras",
-    env: "CEREBRAS_API_KEY",
-    url: "https://api.cerebras.ai/v1/chat/completions",
-    model: () => process.env.CEREBRAS_MODEL || "gpt-oss-120b",
+    name: "nvidia",
+    env: "NVIDIA_API_KEY",
+    url: "https://integrate.api.nvidia.com/v1/chat/completions",
+    model: (env) => env.NVIDIA_MODEL || "openai/gpt-oss-120b",
   },
   {
     name: "openrouter",
     env: "OPENROUTER_API_KEY",
     url: "https://openrouter.ai/api/v1/chat/completions",
-    model: () => process.env.OPENROUTER_MODEL || "openai/gpt-oss-20b:free",
+    model: (env) => env.OPENROUTER_MODEL || "openai/gpt-oss-20b:free",
   },
   {
-    // Optional: an Ollama / llama.cpp server (e.g. on a free Kaggle GPU), OpenAI-compatible.
+    name: "mistral",
+    env: "MISTRAL_API_KEY",
+    url: "https://api.mistral.ai/v1/chat/completions",
+    model: (env) => env.MISTRAL_MODEL || "mistral-small-latest",
+  },
+  {
+    // Optional local model server (OpenAI-compatible), e.g. Kaggle llama-server via a tunnel.
     name: "ollama",
-    env: "OLLAMA_URL", // full base URL, e.g. https://xxxx.trycloudflare.com
+    env: "OLLAMA_URL",
     url: (env) => env.OLLAMA_URL.replace(/\/$/, "") + "/v1/chat/completions",
-    model: () => process.env.OLLAMA_MODEL || "local",
-    auth: () => null,
+    model: (env) => env.OLLAMA_MODEL || "local",
+    noAuth: true,
   },
 ];
 
@@ -52,15 +65,10 @@ export async function chat(messages, { env = process.env, fetchImpl = fetch, sys
     const key = env[p.env];
     if (!key) continue;
     const url = typeof p.url === "function" ? p.url(env) : p.url;
-    const model = p.model();
+    const model = p.model(env);
     try {
       const headers = { "Content-Type": "application/json" };
-      if (p.auth !== undefined) {
-        const token = p.auth();
-        if (token) headers.Authorization = `Bearer ${token}`;
-      } else {
-        headers.Authorization = `Bearer ${key}`;
-      }
+      if (!p.noAuth) headers.Authorization = `Bearer ${key}`;
       const r = await fetchImpl(url, {
         method: "POST",
         headers,
@@ -78,7 +86,7 @@ export async function chat(messages, { env = process.env, fetchImpl = fetch, sys
       }
       return { reply, provider: p.name, model, attempts };
     } catch (e) {
-      attempts.push({ provider: p.name, status: "network", error: String(e && e.message || e) });
+      attempts.push({ provider: p.name, status: "network", error: String((e && e.message) || e) });
     }
   }
   const err = new Error("no provider succeeded");

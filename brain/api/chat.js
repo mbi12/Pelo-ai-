@@ -1,11 +1,5 @@
 import { chat } from "../lib/providers.js";
-
-const SYSTEM = [
-  "You are Pelo, an on-phone assistant that controls an Android phone for its owner.",
-  "The owner wants autonomy: do things without asking, EXCEPT money (payments, banking), deletions,",
-  "sending messages to strangers, and installing apps — for those say exactly what needs confirming.",
-  "Reply briefly and plainly: one or two sentences, no markdown.",
-].join(" ");
+import { systemPrompt } from "../lib/persona.js";
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
@@ -18,7 +12,7 @@ export default async function handler(req, res) {
     return;
   }
   try {
-    const out = await chat(messages, { system: system || SYSTEM });
+    const out = await chat(messages, { system: system || systemPrompt() });
     res.status(200).json(out);
   } catch (e) {
     res.status(503).json({
