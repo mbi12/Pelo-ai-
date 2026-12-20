@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Pelo</string>
+    <string name="accessibility_description">Pelo uses accessibility to read the screen and tap things for you when you ask by voice. Money screens are always paused for your confirmation.</string>
+</resources>
