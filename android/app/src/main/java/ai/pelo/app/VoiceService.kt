@@ -144,7 +144,7 @@ class VoiceService : Service() {
 object PreferenceStore {
     private const val PREFS = "pelo_prefs"
     const val KEY_BRAIN_URL = "brain_url"
-    const val DEFAULT_BRAIN = "https://pelo-brain.vercel.app"
+    const val DEFAULT_BRAIN = "https://pelo-brain-git-arena-8902a265-pelo-ai-sebelembi-6334s-projects.vercel.app"
     fun brainUrl(ctx: Context): String =
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_BRAIN_URL, DEFAULT_BRAIN)!!.trimEnd('/')
     fun setBrainUrl(ctx: Context, url: String) {
