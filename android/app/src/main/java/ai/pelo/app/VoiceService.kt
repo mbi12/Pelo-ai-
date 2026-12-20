@@ -11,18 +11,11 @@ import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.os.Build
 import android.os.IBinder
-import android.util.Base64
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
-import org.json.JSONArray
-import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 
 /**
@@ -32,7 +25,6 @@ import java.io.ByteArrayOutputStream
 class VoiceService : Service() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val http = OkHttpClient.Builder().build()
     @Volatile private var recording = false
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -45,9 +37,7 @@ class VoiceService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         startForeground(1, notification("Pelo is ready"))
-        when (intent?.action) {
-            ACTION_LISTEN -> scope.launch { listenOnce() }
-        }
+        if (intent?.action == ACTION_LISTEN) scope.launch { listenOnce() }
         return START_STICKY
     }
 
@@ -75,54 +65,16 @@ class VoiceService : Service() {
             }
             rec.stop(); rec.release()
 
-            val text = transcribe(out.toByteArray(), rate)
+            val text = PeloApi.transcribe(applicationContext, PeloApi.pcmToWav(out.toByteArray(), rate))
             if (text.isNullOrBlank()) return
-            val reply = askBrain(text)
-            if (reply != null) {
-                getSystemService(NotificationManager::class.java).notify(2, notification(reply))
-            }
+            val res = PeloApi.chat(applicationContext, text)
+            getSystemService(NotificationManager::class.java).notify(2, notification(res.reply))
         } catch (e: Exception) {
             android.util.Log.e("Pelo", "listenOnce failed", e)
         } finally {
             recording = false
         }
     }
-
-    /** Wait for speech (simple energy gate), then send to /transcribe. */
-    private fun transcribe(pcm: ByteArray, rate: Int): String? {
-        val wav = pcmToWav(pcm, rate)
-        val body = JSONObject()
-            .put("audio", Base64.encodeToString(wav, Base64.NO_WRAP))
-            .put("mime", "audio/wav")
-            .toString().toRequestBody("application/json".toMediaType())
-        val req = Request.Builder().url("${PreferenceStore.brainUrl(this)}/transcribe").post(body).build()
-        http.newCall(req).execute().use { r ->
-            if (!r.isSuccessful) return null
-            return JSONObject(r.body!!.string()).optString("text")
-        }
-    }
-
-    private fun askBrain(text: String): String? {
-        val messages = JSONArray().put(JSONObject().put("role", "user").put("content", text))
-        val body = JSONObject().put("messages", messages).toString().toRequestBody("application/json".toMediaType())
-        val req = Request.Builder().url("${PreferenceStore.brainUrl(this)}/chat").post(body).build()
-        http.newCall(req).execute().use { r ->
-            if (!r.isSuccessful) return null
-            return JSONObject(r.body!!.string()).optString("reply")
-        }
-    }
-
-    private fun pcmToWav(pcm: ByteArray, sampleRate: Int): ByteArray {
-        val out = ByteArrayOutputStream()
-        val dataLen = pcm.size
-        out.write("RIFF".toByteArray()); out.write(intLe(36 + dataLen)); out.write("WAVE".toByteArray())
-        out.write("fmt ".toByteArray()); out.write(intLe(16)); out.write(shortLe(1)); out.write(shortLe(1))
-        out.write(intLe(sampleRate)); out.write(intLe(sampleRate * 2)); out.write(shortLe(2)); out.write(shortLe(16))
-        out.write("data".toByteArray()); out.write(intLe(dataLen)); out.write(pcm)
-        return out.toByteArray()
-    }
-    private fun intLe(v: Int) = byteArrayOf(v.toByte(), (v shr 8).toByte(), (v shr 16).toByte(), (v shr 24).toByte())
-    private fun shortLe(v: Int) = byteArrayOf(v.toByte(), (v shr 8).toByte())
 
     override fun onDestroy() {
         recording = false
