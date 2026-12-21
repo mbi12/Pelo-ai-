@@ -11,7 +11,7 @@
         android:allowBackup="true"
         android:label="Pelo"
         android:usesCleartextTraffic="true"
-        android:theme="@style/Theme.AppCompat.DayNight.NoActionBar">
+        android:theme="@style/Theme.Pelo">
 
         <activity
             android:name=".MainActivity"

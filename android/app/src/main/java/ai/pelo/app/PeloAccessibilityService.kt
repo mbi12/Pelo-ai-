@@ -73,7 +73,7 @@ class PeloAccessibilityService : AccessibilityService() {
 
     /** Tap the screen at a point (uses a gesture, works on any app). */
     fun tap(x: Float, y: Float): Boolean {
-        val path = android.graphics.Path().apply { moveTo(x, y) }
+        val path = android.graphics.Path().apply { moveTo(x, y); lineTo(x + 0.5f, y + 0.5f) }
         val gesture = android.accessibilityservice.GestureDescription.Builder()
             .addStroke(android.accessibilityservice.GestureDescription.StrokeDescription(path, 0, 80))
             .build()

@@ -23,8 +23,9 @@ object MoneyGuard {
     val keywords: List<String> = listOf(
         "pay now", "make payment", "confirm payment", "checkout", "place order",
         "confirm order", "buy now", "subscribe", "purchase", "transfer money",
-        "send money", "total", "amount due", "card number", "cvv", "pin",
-        "pula", " p ", "bwp", "wallet"
+        "send money", "amount due", "order total", "grand total", "total due",
+        "card number", "cvv", "enter pin", "enter your pin", "pin code",
+        "pula", "bwp", "wallet"
     )
 
     // Amount patterns like "P 250", "P250.00", "P1,200"
